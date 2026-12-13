@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'
 
 permissions:
   contents: read
@@ -15,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.portal.outputs.publish }}
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -31,15 +35,47 @@ jobs:
         run: npm run validate:config
       - name: Test game rules
         run: npm test
+      - name: Check out published portal files
+        uses: actions/checkout@v6
+        with:
+          repository: jackie8410/learnforeverything
+          ref: main
+          path: portal
+          persist-credentials: false
+          sparse-checkout: site
+      - name: Compare the portal revision on daily runs
+        id: portal
+        run: |
+          revision=$(git -C portal rev-parse HEAD)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            live=$(curl -fsS --retry 3 --max-time 20 "https://learnforeverything.com/observatory/revision.txt?run=$GITHUB_RUN_ID")
+            if [[ "$live" == "$revision" ]]; then
+              echo "Portal is up to date"
+              exit 0
+            fi
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          test -s portal/site/index.html
+          test -d portal/site/observatory
+          test -z "$(find portal/site -type l -print -quit)"
+          mkdir _site
+          cp -R portal/site/{index.html,observatory,robots.txt,sitemap.xml} _site/
+          echo "$revision" > _site/observatory/revision.txt
+          # Keep requests from cached copies of the former home page working.
+          cp -R dist _site/plant-sweat
+          cp -R dist/{assets,app.js,core.js,config.json,style.css,mobile.css} _site/
       - name: Configure Pages
+        if: steps.portal.outputs.publish == 'true'
         uses: actions/configure-pages@v5
       - name: Upload website
+        if: steps.portal.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

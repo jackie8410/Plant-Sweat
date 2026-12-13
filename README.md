@@ -8,7 +8,9 @@
 
 ## 网站部署
 
-正式访问地址：[learnforeverything.com](https://learnforeverything.com/)。网站由 GitHub Pages 托管，仓库为公开的 [jackie8410/Plant-Sweat](https://github.com/jackie8410/Plant-Sweat)。`.github/workflows/pages.yml` 在 `main` 更新或手动触发时执行构建、配置验证及游戏测试，通过后只发布 `dist/`。
+正式访问地址为 [种毛衣](https://learnforeverything.com/plant-sweat/)。原域名和浏览器存档保持不变。[统一主页](https://learnforeverything.com/) 来自 [jackie8410/learnforeverything](https://github.com/jackie8410/learnforeverything) 的 `main` 分支。
+
+`.github/workflows/pages.yml` 在 `main` 更新或手动运行时执行构建、配置验证及游戏测试。通过后将 `dist/` 原样发布至 `/plant-sweat/`，保留原首页的静态依赖，并在根目录发布主页仓库中的 `site/` 静态文件。每日定时任务只在主页提交发生变化时重新发布。如需立即同步或定时任务暂停，可在 Actions 中手动运行 **Deploy Plant Sweat to GitHub Pages**，再[核对主页提交号](https://learnforeverything.com/observatory/revision.txt)。
 
 仓库 Settings → Pages 使用 GitHub Actions，Custom domain 为 `learnforeverything.com`，并启用 Enforce HTTPS。域名绑定保存在 Pages 设置中，Actions 部署不依赖 `CNAME` 文件。原 Sites 地址与新域名分别保存浏览器存档；如需迁移进度，在旧站设置中导出存档，再到新站导入。
 
